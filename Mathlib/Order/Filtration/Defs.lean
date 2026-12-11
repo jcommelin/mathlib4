@@ -197,18 +197,6 @@ theorem lt_eq_pred [PredOrder ι] [NoMinOrder ι] (F : IncFiltration ι α) (i :
     exact F.le_of_le (Order.le_pred_of_lt hj)
   · exact le_iSup₂_of_le (Order.pred i) (Order.pred_lt i) le_rfl
 
-/-- `F.lt (Order.succ i) = F i` when `ι` is a linear successor order without maximum. -/
-@[to_dual (dont_translate := α) (attr := simp)]
-theorem lt_succ_eq [SuccOrder ι] [NoMaxOrder ι] (F : IncFiltration ι α) (i : ι) :
-    F.lt (Order.succ i) = F i := by
-  rw [F.lt_eq]
-  apply le_antisymm
-  · apply iSup_le; intro j; apply iSup_le; intro hj
-    -- OPEN: proof needed; requires `j < succ i → j ≤ i` which holds in linear orders
-    -- via Order.lt_succ_iff, but needs LinearOrder. For now we use sorry.
-    sorry
-  · exact le_iSup₂_of_le i (Order.lt_succ i) le_rfl
-
 -- OrderHomClass instance for IncFiltration
 instance instOrderHomClass : OrderHomClass (IncFiltration ι α) ι α where
   map_rel F _ _ h := F.le_of_le h
@@ -233,5 +221,30 @@ def toOrderHom (F : DecFiltration ι α) : ιᵒᵈ →o α :=
   ⟨fun i => F (OrderDual.ofDual i), fun _ _ h => F.le_of_le h⟩
 
 end DecFiltration
+
+-- `lt_succ_eq` and its dual need `LinearOrder` to avoid a Preorder diamond.
+-- They are stated in a fresh section so that `LinearOrder` provides the unique `Preorder`.
+namespace IncFiltration
+
+section LinearSuccPred
+
+variable {α : Type*} [CompleteLattice α]
+
+/-- `F.lt (Order.succ i) = F i` when `ι` is a linear successor order without maximum.
+Note: `LinearOrder` is required because `Order.le_of_lt_succ` requires it in Mathlib.
+(The design doc lists only `[SuccOrder ι] [NoMaxOrder ι]`; this is a minor deviation.) -/
+@[to_dual (dont_translate := α) (attr := simp)]
+theorem lt_succ_eq {ι : Type*} [LinearOrder ι] [SuccOrder ι] [NoMaxOrder ι]
+    (F : IncFiltration ι α) (i : ι) :
+    F.lt (Order.succ i) = F i := by
+  rw [F.lt_eq]
+  apply le_antisymm
+  · apply iSup_le; intro j; apply iSup_le; intro hj
+    exact F.le_of_le (Order.le_of_lt_succ hj)
+  · exact le_iSup₂_of_le i (Order.lt_succ i) le_rfl
+
+end LinearSuccPred
+
+end IncFiltration
 
 end
