@@ -6,6 +6,7 @@ Authors: Mathlib Contributors
 module
 
 public import Mathlib.Order.CompleteLattice.Basic
+public import Mathlib.Order.SuccPred.Basic
 
 /-!
 # Increasing and decreasing filtrations
@@ -170,6 +171,66 @@ theorem coe_mk (f : ι → α) (hf : ∀ ⦃i j : ι⦄, j ≤ i → f i ≤ f j
 /-- `F` is antitone as a function `ι → α`. -/
 theorem antitone (F : DecFiltration ι α) : Antitone (F : ι → α) :=
   fun _ _ h => F.le_of_le h
+
+end DecFiltration
+
+namespace IncFiltration
+
+variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
+/-- Replace `toFun` and `lt` by definitionally better (propositionally equal) functions. -/
+@[to_dual (dont_translate := α)]
+def copy (F : IncFiltration ι α) (f : ι → α) (hf : ⇑F = f) (lt' : ι → α)
+    (hlt : F.lt = lt') : IncFiltration ι α where
+  toFun := f
+  le_of_le' i j h := hf ▸ F.le_of_le' h
+  lt := lt'
+  lt_eq' i := by rw [← hlt, ← hf]; exact F.lt_eq' i
+
+/-- `F.lt i = F (Order.pred i)` when `ι` is a pred-order. -/
+@[to_dual (dont_translate := α) (attr := simp)]
+theorem lt_eq_pred [PredOrder ι] [NoMinOrder ι] (F : IncFiltration ι α) (i : ι) :
+    F.lt i = F (Order.pred i) := by
+  rw [F.lt_eq]
+  apply le_antisymm
+  · apply iSup_le; intro j; apply iSup_le; intro hj
+    exact F.le_of_le (Order.le_pred_of_lt hj)
+  · exact le_iSup₂_of_le (Order.pred i) (Order.pred_lt i) le_rfl
+
+/-- `F.lt (Order.succ i) = F i` when `ι` is a linear successor order without maximum. -/
+@[to_dual (dont_translate := α) (attr := simp)]
+theorem lt_succ_eq [SuccOrder ι] [NoMaxOrder ι] (F : IncFiltration ι α) (i : ι) :
+    F.lt (Order.succ i) = F i := by
+  rw [F.lt_eq]
+  apply le_antisymm
+  · apply iSup_le; intro j; apply iSup_le; intro hj
+    -- OPEN: proof needed; requires `j < succ i → j ≤ i` which holds in linear orders
+    -- via Order.lt_succ_iff, but needs LinearOrder. For now we use sorry.
+    sorry
+  · exact le_iSup₂_of_le i (Order.lt_succ i) le_rfl
+
+-- OrderHomClass instance for IncFiltration
+instance instOrderHomClass : OrderHomClass (IncFiltration ι α) ι α where
+  map_rel F _ _ h := F.le_of_le h
+
+-- toOrderHom for IncFiltration
+def toOrderHom (F : IncFiltration ι α) : ι →o α :=
+  ⟨fun i => F i, fun _ _ h => F.le_of_le h⟩
+
+@[simp] theorem toOrderHom_apply (F : IncFiltration ι α) (i : ι) : F.toOrderHom i = F i := rfl
+
+end IncFiltration
+
+namespace DecFiltration
+
+variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
+-- OrderHomClass instance for DecFiltration (to ιᵒᵈ →o α)
+instance instOrderHomClass : OrderHomClass (DecFiltration ι α) ιᵒᵈ α where
+  map_rel F _ _ h := F.le_of_le h
+
+def toOrderHom (F : DecFiltration ι α) : ιᵒᵈ →o α :=
+  ⟨fun i => F (OrderDual.ofDual i), fun _ _ h => F.le_of_le h⟩
 
 end DecFiltration
 

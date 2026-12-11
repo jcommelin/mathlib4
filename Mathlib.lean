@@ -6437,6 +6437,7 @@ public import Mathlib.Order.Fin.SuccAboveOrderIso
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Filtration.Basic
 public import Mathlib.Order.Filtration.Bounded
+public import Mathlib.Order.Filtration.Constructors
 public import Mathlib.Order.Filtration.Defs
 public import Mathlib.Order.Filtration.Graded
 public import Mathlib.Order.Filtration.IsFiltration

@@ -11,42 +11,173 @@ public import Mathlib.Order.Filtration.Bounded
 /-!
 # Basic constructions on filtrations
 
-This file defines the `shift` construction on `IncFiltration` and `DecFiltration`.
+This file defines the `shift`, `const`, and `reindex` constructions on `IncFiltration`
+and `DecFiltration`.
 
 ## Main definitions
 
-* `IncFiltration.shift F n` : the filtration with steps `F (i + n)`.
+* `IncFiltration.shift F n` : the filtration with steps `F (i + n)`, storing `F.lt (i + n)`
+  as the `lt` field so that `(F.shift n).gr i = F.gr (i + n)` is a definitional equality.
 * `DecFiltration.shift F n` : generated from `IncFiltration.shift` via
   `@[to_dual (dont_translate := α)]`.
-
-## Design note
-
-The design doc (§1) states that `(F.shift n).lt i` should store `F.lt (i + n)` so that
-`(F.shift n).gr i = F.gr (i + n)` is a definitional equality.  Proving `lt_eq'` for this
-choice requires that right-addition by `n` is an order isomorphism (true for ordered additive
-groups).  In this prototype we use the default `lt`, making `lt_eq'` hold by `rfl`.  The
-definitional equality `(F.shift n).gr i = F.gr (i + n)` is then only propositional.
-
-A variant `IncFiltration.shiftWithLt` that stores `F.lt (i + n)` and proves `lt_eq'` via
-the order isomorphism is left as OPEN in the prototype.
+* `IncFiltration.const a` : the constant filtration with every step equal to `a`.
+* `IncFiltration.reindex F e` : reindex a filtration along an order isomorphism.
+* `IncFiltration.ofGrading G` : build a filtration from an indexed family `G`.
 -/
 
 @[expose] public section
 
 to_dual_name_hint Inc Dec, Lt Gt
 
+namespace DecFiltration
+
+section Shift
+
+variable {ι : Type*} [AddCommGroup ι] [PartialOrder ι] [IsOrderedAddMonoid ι]
+variable {α : Type*} [CompleteLattice α]
+
+/-- Shift a decreasing filtration by `n`: the new filtration has steps `F (i + n)`.
+Stores `F.gt (i + n)` as the `gt` field so that `(F.shift n).gr i = F.gr (i + n)`
+is a definitional equality. -/
+def shift (F : DecFiltration ι α) (n : ι) : DecFiltration ι α where
+  toFun i := F (i + n)
+  le_of_le' _ _ h := F.le_of_le' (add_le_add_left h n)
+  gt i := F.gt (i + n)
+  gt_eq' i := by
+    rw [F.gt_eq]
+    apply le_antisymm
+    · apply iSup_le; intro j; apply iSup_le; intro hj
+      -- hj : i + n < j; let k = j - n; then k + n = j and i < k
+      refine le_iSup₂_of_le (j - n) ?_ ?_
+      · have : i + n < j - n + n := by rwa [sub_add_cancel]
+        exact (add_lt_add_iff_right n).mp this
+      · simp [sub_add_cancel]
+    · apply iSup_le; intro k; apply iSup_le; intro hk
+      exact le_iSup₂_of_le (k + n) ((add_lt_add_iff_right n).mpr hk) le_rfl
+
+@[simp]
+theorem shift_apply (F : DecFiltration ι α) (n i : ι) : F.shift n i = F (i + n) := rfl
+
+end Shift
+
+end DecFiltration
+
 namespace IncFiltration
+
+section Shift
+
+variable {ι : Type*} [AddCommGroup ι] [PartialOrder ι] [IsOrderedAddMonoid ι]
+variable {α : Type*} [CompleteLattice α]
+
+/-- Shift an increasing filtration by `n`: the new filtration has steps `F (i + n)`.
+Stores `F.lt (i + n)` as the `lt` field so that `(F.shift n).gr i = F.gr (i + n)`
+is a definitional equality. -/
+def shift (F : IncFiltration ι α) (n : ι) : IncFiltration ι α where
+  toFun i := F (i + n)
+  le_of_le' _ _ h := F.le_of_le' (add_le_add_left h n)
+  lt i := F.lt (i + n)
+  lt_eq' i := by
+    rw [F.lt_eq]
+    apply le_antisymm
+    · apply iSup_le; intro j; apply iSup_le; intro hj
+      -- j < i + n; let k = j - n; then k + n = j and k < i
+      refine le_iSup₂_of_le (j - n) ?_ ?_
+      · have : j - n + n < i + n := by rwa [sub_add_cancel]
+        exact (add_lt_add_iff_right n).mp this
+      · simp [sub_add_cancel]
+    · apply iSup_le; intro k; apply iSup_le; intro hk
+      exact le_iSup₂_of_le (k + n) ((add_lt_add_iff_right n).mpr hk) le_rfl
+
+@[simp]
+theorem shift_apply (F : IncFiltration ι α) (n i : ι) : F.shift n i = F (i + n) := rfl
+
+end Shift
+
+section Basic
 
 variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
 
-/-- Shift an increasing filtration by `n`: the new filtration has steps `F (i + n)`.
-Uses the default `lt`, so `(shift F n).lt i = ⨆ j < i, F (j + n)`. -/
-@[to_dual (dont_translate := α)]
-def shift [Add ι] [AddRightMono ι]
-    (F : IncFiltration ι α) (n : ι) : IncFiltration ι α where
-  toFun i := F (i + n)
-  le_of_le' _ _ h := F.le_of_le' (add_le_add_left h n)
+/-- Constant filtration with every step equal to `a`. Requires `[NoMinOrder ι]` so the
+previous step `lt i` is also `a`. -/
+def const [NoMinOrder ι] (a : α) : IncFiltration ι α where
+  toFun _ := a
+  le_of_le' _ _ _ := le_rfl
+  lt _ := a
+  lt_eq' i := by
+    show a = ⨆ j, ⨆ (_ : j < i), a
+    obtain ⟨j, hj⟩ := exists_lt i
+    exact (le_iSup₂_of_le j hj (le_refl a)).antisymm (iSup₂_le fun _ _ => le_refl a)
+
+/-- Reindex a filtration along an order isomorphism. -/
+def reindex (F : IncFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) :
+    IncFiltration κ α where
+  toFun k := F (e k)
+  le_of_le' _ _ h := F.le_of_le (e.monotone h)
+  lt k := F.lt (e k)
+  lt_eq' k := by
+    rw [F.lt_eq]
+    apply le_antisymm
+    · apply iSup_le; intro j; apply iSup_le; intro hj
+      -- hj : j < e k; want F j ≤ ⨆ l < k, F (e l)
+      -- e.symm j < k: since e.symm (e k) = k and e.symm.strictMono hj
+      exact le_iSup₂_of_le (e.symm j)
+            (e.symm_apply_apply k ▸ e.symm.strictMono hj)
+            (by simp)
+    · apply iSup_le; intro l; apply iSup_le; intro hl
+      exact le_iSup₂_of_le (e l) (e.lt_iff_lt.mpr hl) le_rfl
+
+@[simp]
+theorem reindex_apply (F : IncFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) (k : κ) :
+    F.reindex e k = F (e k) := rfl
+
+/-- Build a filtration from an indexed family `G`, with steps `⨆ j ≤ i, G j`. Uses default `lt`. -/
+def ofGrading (G : ι → α) : IncFiltration ι α where
+  toFun i := ⨆ j ≤ i, G j
+  le_of_le' _ _ h := iSup_le fun j => iSup_le fun hj => le_iSup₂_of_le j (hj.trans h) le_rfl
+
+end Basic
 
 end IncFiltration
+
+namespace DecFiltration
+
+section Basic
+
+variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
+/-- Constant decreasing filtration with every step equal to `a`. -/
+def const [NoMaxOrder ι] (a : α) : DecFiltration ι α where
+  toFun _ := a
+  le_of_le' _ _ _ := le_rfl
+  gt _ := a
+  gt_eq' i := by
+    show a = ⨆ j, ⨆ (_ : i < j), a
+    obtain ⟨j, hj⟩ := exists_gt i
+    exact (le_iSup₂_of_le j hj (le_refl a)).antisymm (iSup₂_le fun _ _ => le_refl a)
+
+/-- Reindex a decreasing filtration along an order isomorphism. -/
+def reindex (F : DecFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) :
+    DecFiltration κ α where
+  toFun k := F (e k)
+  le_of_le' _ _ h := F.le_of_le (e.monotone h)
+  gt k := F.gt (e k)
+  gt_eq' k := by
+    rw [F.gt_eq]
+    apply le_antisymm
+    · apply iSup_le; intro j; apply iSup_le; intro hj
+      -- hj : e k < j; want F j ≤ ⨆ l > k, F (e l) = ⨆ l, ⨆ (_ : k < l), F (e l)
+      exact le_iSup₂_of_le (e.symm j)
+            (e.symm_apply_apply k ▸ e.symm.strictMono hj)
+            (by simp)
+    · apply iSup_le; intro l; apply iSup_le; intro hl
+      exact le_iSup₂_of_le (e l) (e.lt_iff_lt.mpr hl) le_rfl
+
+@[simp]
+theorem reindex_apply (F : DecFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) (k : κ) :
+    F.reindex e k = F (e k) := rfl
+
+end Basic
+
+end DecFiltration
 
 end
