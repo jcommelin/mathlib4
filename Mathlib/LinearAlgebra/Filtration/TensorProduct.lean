@@ -17,8 +17,10 @@ the steps of a shifted filtration are definitionally the steps of the original.
 ## Main results
 
 * `IncFiltration.shift_apply` : `(F.shift n) i = F (i + n)` (definitional equality, `rfl`).
-* `IncFiltration.lt_shift_eq_iSup` : `(F.shift n).lt i = ⨆ j < i, F (j + n)`
-  (by `rfl` from the default).
+  Dual: `DecFiltration.shift_apply`, generated via `@[to_dual]`.
+* `IncFiltration.lt_shift_eq_iSup` : `(F.shift n).lt i = ⨆ j < i, F (j + n)`.
+  Dual: `DecFiltration.gt_shift_eq_iSup` is written explicitly (the `iSup`→`iInf` name
+  heuristic fires but the dual also uses `iSup` since `gt` is defined with `⨆`).
 
 ## Notes on the prototype (Branch A)
 
@@ -43,7 +45,7 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {ι : Type*} [Preorder ι] [Add ι] [AddRightMono ι]
 
 /-- The steps of `F.shift n` at `i` are definitionally equal to `F (i + n)`. -/
-@[simp]
+@[to_dual (dont_translate := R M) (attr := simp)]
 theorem shift_apply (F : IncFiltration ι (Submodule R M)) (n i : ι) :
     F.shift n i = F (i + n) := rfl
 
@@ -61,12 +63,9 @@ namespace DecFiltration
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {ι : Type*} [Preorder ι] [Add ι] [AddRightMono ι]
 
-/-- The steps of `F.shift n` at `i` are definitionally equal to `F (i + n)`. -/
-@[simp]
-theorem shift_apply (F : DecFiltration ι (Submodule R M)) (n i : ι) :
-    F.shift n i = F (i + n) := rfl
-
-/-- The default `gt` of `F.shift n` is `⨆ j > i, F (j + n)`. -/
+/-- The default `gt` of `F.shift n` is `⨆ j > i, F (j + n)`.
+Note: written explicitly since `iSup`→`iInf` name heuristic fires on
+`lt_shift_eq_iSup` but the dual also uses `iSup` (gt is `⨆ j > i, ...`). -/
 theorem gt_shift_eq_iSup (F : DecFiltration ι (Submodule R M)) (n i : ι) :
     (F.shift n).gt i = ⨆ (j : ι), ⨆ (_ : i < j), F (j + n) := by
   rw [(F.shift n).gt_eq']

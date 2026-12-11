@@ -16,9 +16,10 @@ This file defines the three basic boundedness conditions for filtrations:
 * `IncFiltration.IsSeparated F` : `⨅ i, F i = ⊥`
 * `IncFiltration.IsBounded F` : there exist `i, j` with `F i = ⊤` and `F j = ⊥`
 
-and their `DecFiltration` counterparts.
-
-`IsBounded → IsExhaustive` and `IsBounded → IsSeparated` are instances.
+The `DecFiltration` counterparts are written explicitly (since `@[to_dual]` cannot generate
+typeclass/structure definitions). The instances `IsBounded → IsExhaustive` and
+`IsBounded → IsSeparated` are generated from their `IncFiltration` versions via
+`@[to_dual (dont_translate := α)]`.
 -/
 
 @[expose] public section
@@ -46,16 +47,6 @@ class IsBounded (F : IncFiltration ι α) : Prop where
   /-- Some step equals `⊥`. -/
   exists_eq_bot : ∃ i, F i = ⊥
 
-instance (F : IncFiltration ι α) [h : IsBounded F] : IsExhaustive F where
-  iSup_eq_top := by
-    obtain ⟨i, hi⟩ := h.exists_eq_top
-    exact top_le_iff.mp (hi ▸ le_iSup (fun j => F j) i)
-
-instance (F : IncFiltration ι α) [h : IsBounded F] : IsSeparated F where
-  iInf_eq_bot := by
-    obtain ⟨i, hi⟩ := h.exists_eq_bot
-    exact le_bot_iff.mp (hi ▸ iInf_le (fun j => F j) i)
-
 end IncFiltration
 
 namespace DecFiltration
@@ -79,16 +70,39 @@ class IsBounded (F : DecFiltration ι α) : Prop where
   /-- Some step equals `⊥`. -/
   exists_eq_bot : ∃ i, F i = ⊥
 
-instance (F : DecFiltration ι α) [h : IsBounded F] : IsExhaustive F where
+end DecFiltration
+
+/- Register the class pairings for downstream `@[to_dual]` use. -/
+insert_to_dual_translation IncFiltration.IsExhaustive DecFiltration.IsExhaustive
+insert_to_dual_translation IncFiltration.IsSeparated DecFiltration.IsSeparated
+insert_to_dual_translation IncFiltration.IsBounded DecFiltration.IsBounded
+insert_to_dual_translation
+  IncFiltration.IsExhaustive.iSup_eq_top DecFiltration.IsExhaustive.iSup_eq_top
+insert_to_dual_translation
+  IncFiltration.IsSeparated.iInf_eq_bot DecFiltration.IsSeparated.iInf_eq_bot
+insert_to_dual_translation
+  IncFiltration.IsBounded.exists_eq_top DecFiltration.IsBounded.exists_eq_top
+insert_to_dual_translation
+  IncFiltration.IsBounded.exists_eq_bot DecFiltration.IsBounded.exists_eq_bot
+
+namespace IncFiltration
+
+variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
+/-- A bounded increasing filtration is exhaustive. -/
+@[to_dual (dont_translate := α)]
+instance (F : IncFiltration ι α) [h : IsBounded F] : IsExhaustive F where
   iSup_eq_top := by
     obtain ⟨i, hi⟩ := h.exists_eq_top
     exact top_le_iff.mp (hi ▸ le_iSup (fun j => F j) i)
 
-instance (F : DecFiltration ι α) [h : IsBounded F] : IsSeparated F where
+/-- A bounded increasing filtration is separated. -/
+@[to_dual (dont_translate := α)]
+instance (F : IncFiltration ι α) [h : IsBounded F] : IsSeparated F where
   iInf_eq_bot := by
     obtain ⟨i, hi⟩ := h.exists_eq_bot
     exact le_bot_iff.mp (hi ▸ iInf_le (fun j => F j) i)
 
-end DecFiltration
+end IncFiltration
 
 end

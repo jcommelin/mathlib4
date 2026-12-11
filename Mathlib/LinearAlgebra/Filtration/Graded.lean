@@ -18,10 +18,13 @@ This file defines the graded pieces `gr` for filtrations with values in `Submodu
 * `IncFiltration.gr F i` : the graded piece `F i / (F.lt i ∩ F i)` as a module.
   Defined as `↥(F i) ⧸ (F.lt i).comap (F i).subtype`.
 * `DecFiltration.gr F i` : the analogous construction `F i / (F.gt i ∩ F i)`.
+  Written explicitly (since `to_dual` on a def with specific type parameters cannot auto-generate
+  the body), then registered via `insert_to_dual_translation` for downstream `@[to_dual]` use.
 
 ## Instances
 
-Both graded pieces carry `AddCommGroup` and `Module R` instances, via `inferInstanceAs`.
+The `AddCommGroup` and `Module R` instances on `gr` are generated from the `IncFiltration`
+versions via `@[to_dual (dont_translate := R M ι)]`.
 
 ## Key property
 
@@ -45,12 +48,6 @@ the quotient of `F i` by `F.lt i ∩ F i`, i.e., `F i / (F.lt i).comap (F i).sub
 def gr (F : IncFiltration ι (Submodule R M)) (i : ι) : Type _ :=
   ↥(F i) ⧸ (F.lt i).comap (F i).subtype
 
-instance (F : IncFiltration ι (Submodule R M)) (i : ι) : AddCommGroup (F.gr i) :=
-  inferInstanceAs (AddCommGroup (↥(F i) ⧸ (F.lt i).comap (F i).subtype))
-
-instance (F : IncFiltration ι (Submodule R M)) (i : ι) : Module R (F.gr i) :=
-  inferInstanceAs (Module R (↥(F i) ⧸ (F.lt i).comap (F i).subtype))
-
 end IncFiltration
 
 namespace DecFiltration
@@ -63,10 +60,35 @@ the quotient of `F i` by `F.gt i ∩ F i`, i.e., `F i / (F.gt i).comap (F i).sub
 def gr (F : DecFiltration ι (Submodule R M)) (i : ι) : Type _ :=
   ↥(F i) ⧸ (F.gt i).comap (F i).subtype
 
-instance (F : DecFiltration ι (Submodule R M)) (i : ι) : AddCommGroup (F.gr i) :=
+end DecFiltration
+
+/- Register the gr pairing for downstream `@[to_dual]` use on instances and lemmas. -/
+insert_to_dual_translation IncFiltration.gr DecFiltration.gr
+
+namespace IncFiltration
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {ι : Type*} [Preorder ι]
+
+instance instAddCommGroupGr (F : IncFiltration ι (Submodule R M)) (i : ι) :
+    AddCommGroup (F.gr i) :=
+  inferInstanceAs (AddCommGroup (↥(F i) ⧸ (F.lt i).comap (F i).subtype))
+
+instance instModuleGr (F : IncFiltration ι (Submodule R M)) (i : ι) : Module R (F.gr i) :=
+  inferInstanceAs (Module R (↥(F i) ⧸ (F.lt i).comap (F i).subtype))
+
+end IncFiltration
+
+namespace DecFiltration
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {ι : Type*} [Preorder ι]
+
+instance instAddCommGroupGr (F : DecFiltration ι (Submodule R M)) (i : ι) :
+    AddCommGroup (F.gr i) :=
   inferInstanceAs (AddCommGroup (↥(F i) ⧸ (F.gt i).comap (F i).subtype))
 
-instance (F : DecFiltration ι (Submodule R M)) (i : ι) : Module R (F.gr i) :=
+instance instModuleGr (F : DecFiltration ι (Submodule R M)) (i : ι) : Module R (F.gr i) :=
   inferInstanceAs (Module R (↥(F i) ⧸ (F.gt i).comap (F i).subtype))
 
 end DecFiltration

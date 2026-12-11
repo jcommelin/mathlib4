@@ -27,19 +27,24 @@ decreasing filtrations of a complete lattice `α` indexed by a preorder `ι`.
 The previous step (`lt` / `gt`) is stored as data rather than computed, so that graded pieces of
 related filtrations are definitionally equal (not merely isomorphic). See the design doc §1.
 
-### Branch A note (prototype)
+### Branch A approach: `insert_to_dual_translation` + `@[to_dual (dont_translate := α)]`
 
-This file is part of the Branch A prototype that explores using `@[to_dual]` for the decreasing
-API. After experimentation, we found that `attribute [to_dual existing]` cannot pair
-`IncFiltration` fields with `DecFiltration` fields because the two structures are not
-type-theoretically dual to each other in the way `to_dual` expects: `to_dual` maps
-`IncFiltration ι α` to `IncFiltration ιᵒᵈ α`, which has the same field types (just with `ι`
-replaced by `ιᵒᵈ`), not to `DecFiltration ι α` whose fields have swapped `≤` conclusions.
-Both structures are therefore hand-written, with `to_dual_name_hint` providing name translation
-for downstream `@[to_dual]` declarations.
+The key insight is that `to_dual` on `IncFiltration ι α` would naively give
+`IncFiltration ιᵒᵈ α` (swapping the preorder on `ι`), not `DecFiltration ι α`.
+We work around this by:
+1. Using `insert_to_dual_translation IncFiltration DecFiltration` to register the structure pairing.
+2. Using `insert_to_dual_translation` for each field that differs between the two structures.
+3. Using `@[to_dual (dont_translate := α)]` on lemmas so that `to_dual` does not dualize `α`
+   (which would incorrectly swap `⨆` with `⨅`).
+
+This generates most `DecFiltration` API from `IncFiltration` lemmas.
+Exceptions: `monotone`/`antitone` (different implicit arg conventions for `Monotone`/`Antitone`)
+and `coe_mk` (structural fields differ) are written separately.
 -/
 
 @[expose] public section
+
+insert_to_dual_translation IncFiltration DecFiltration
 
 to_dual_name_hint Inc Dec, Lt Gt
 
@@ -68,6 +73,11 @@ structure DecFiltration (ι α : Type*) [Preorder ι] [CompleteLattice α] where
   /-- Proof that `gt` equals the formula `⨆ j > i, F j`. -/
   gt_eq' (i : ι) : gt i = ⨆ (j) (_ : i < j), toFun j := by intros; rfl
 
+/- Register field-level pairings for `to_dual`. -/
+insert_to_dual_translation IncFiltration.le_of_le' DecFiltration.le_of_le'
+insert_to_dual_translation IncFiltration.lt DecFiltration.gt
+insert_to_dual_translation IncFiltration.lt_eq' DecFiltration.gt_eq'
+
 namespace IncFiltration
 
 variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
@@ -81,38 +91,6 @@ instance : FunLike (IncFiltration ι α) ι α where
     congr 1
     funext i
     simp [*]
-
-@[simp]
-theorem coe_mk (f : ι → α) (hf : ∀ ⦃i j : ι⦄, i ≤ j → f i ≤ f j) (lt : ι → α)
-    (hlt : ∀ i, lt i = ⨆ (j : ι), ⨆ (_ : j < i), f j) (i : ι) :
-    (⟨f, hf, lt, hlt⟩ : IncFiltration ι α) i = f i := rfl
-
-@[ext]
-theorem ext {F G : IncFiltration ι α} (h : ∀ i, F i = G i) : F = G :=
-  DFunLike.ext F G h
-
-/-- Monotonicity: `i ≤ j → F i ≤ F j`. -/
-theorem le_of_le (F : IncFiltration ι α) ⦃i j : ι⦄ (h : i ≤ j) : F i ≤ F j :=
-  F.le_of_le' h
-
-/-- `F.lt i` equals the join of all `F j` with `j < i`. -/
-theorem lt_eq (F : IncFiltration ι α) (i : ι) :
-    F.lt i = ⨆ (j) (_ : j < i), F j :=
-  F.lt_eq' i
-
-/-- `F.lt i` is at most `F i`. -/
-theorem lt_le_self (F : IncFiltration ι α) (i : ι) : F.lt i ≤ F i := by
-  rw [F.lt_eq']
-  exact iSup_le fun j => iSup_le fun hj => F.le_of_le' (le_of_lt hj)
-
-/-- For any `j < i`, `F j ≤ F.lt i`. -/
-theorem le_lt (F : IncFiltration ι α) {i j : ι} (h : j < i) : F j ≤ F.lt i := by
-  rw [F.lt_eq']
-  exact le_iSup_of_le j (le_iSup_of_le h le_rfl)
-
-/-- `F` is monotone as a function `ι → α`. -/
-theorem monotone (F : IncFiltration ι α) : Monotone (F : ι → α) :=
-  fun _ _ h => F.le_of_le h
 
 end IncFiltration
 
@@ -130,33 +108,64 @@ instance : FunLike (DecFiltration ι α) ι α where
     funext i
     simp [*]
 
+end DecFiltration
+
+/- Register the FunLike instance pairing for `to_dual`. -/
+insert_to_dual_translation IncFiltration.instFunLike DecFiltration.instFunLike
+
+namespace IncFiltration
+
+variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
+@[simp]
+theorem coe_mk (f : ι → α) (hf : ∀ ⦃i j : ι⦄, i ≤ j → f i ≤ f j) (lt : ι → α)
+    (hlt : ∀ i, lt i = ⨆ (j : ι), ⨆ (_ : j < i), f j) (i : ι) :
+    (⟨f, hf, lt, hlt⟩ : IncFiltration ι α) i = f i := rfl
+
+/-- `@[to_dual (dont_translate := α) (attr := ext)]` generates `DecFiltration.ext`. -/
+@[to_dual (dont_translate := α) (attr := ext)]
+theorem ext {F G : IncFiltration ι α} (h : ∀ i, F i = G i) : F = G :=
+  DFunLike.ext F G h
+
+/-- Monotonicity: `i ≤ j → F i ≤ F j`. -/
+@[to_dual (dont_translate := α)]
+theorem le_of_le (F : IncFiltration ι α) ⦃i j : ι⦄ (h : i ≤ j) : F i ≤ F j :=
+  F.le_of_le' h
+
+/-- `F.lt i` equals the join of all `F j` with `j < i`. -/
+@[to_dual (dont_translate := α) (attr := simp)]
+theorem lt_eq (F : IncFiltration ι α) (i : ι) :
+    F.lt i = ⨆ (j) (_ : j < i), F j :=
+  F.lt_eq' i
+
+/-- `F.lt i` is at most `F i`. -/
+@[to_dual (dont_translate := α)]
+theorem lt_le_self (F : IncFiltration ι α) (i : ι) : F.lt i ≤ F i := by
+  rw [F.lt_eq']
+  exact iSup_le fun j => iSup_le fun hj => F.le_of_le' (le_of_lt hj)
+
+/-- For any `j < i`, `F j ≤ F.lt i`. -/
+@[to_dual (dont_translate := α)]
+theorem le_lt (F : IncFiltration ι α) {i j : ι} (h : j < i) : F j ≤ F.lt i := by
+  rw [F.lt_eq']
+  exact le_iSup_of_le j (le_iSup_of_le h le_rfl)
+
+/-- `F` is monotone as a function `ι → α`.
+Note: `Monotone` does not translate to `Antitone` via `@[to_dual]` due to implicit argument
+conventions; `DecFiltration.antitone` is stated separately. -/
+theorem monotone (F : IncFiltration ι α) : Monotone (F : ι → α) :=
+  fun _ _ h => F.le_of_le h
+
+end IncFiltration
+
+namespace DecFiltration
+
+variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
 @[simp]
 theorem coe_mk (f : ι → α) (hf : ∀ ⦃i j : ι⦄, j ≤ i → f i ≤ f j) (gt : ι → α)
     (hgt : ∀ i, gt i = ⨆ (j : ι), ⨆ (_ : i < j), f j) (i : ι) :
     (⟨f, hf, gt, hgt⟩ : DecFiltration ι α) i = f i := rfl
-
-@[ext]
-theorem ext {F G : DecFiltration ι α} (h : ∀ i, F i = G i) : F = G :=
-  DFunLike.ext F G h
-
-/-- Antitonicity: `j ≤ i → F i ≤ F j`. -/
-theorem le_of_le (F : DecFiltration ι α) ⦃i j : ι⦄ (h : j ≤ i) : F i ≤ F j :=
-  F.le_of_le' h
-
-/-- `F.gt i` equals the join of all `F j` with `j > i`. -/
-theorem gt_eq (F : DecFiltration ι α) (i : ι) :
-    F.gt i = ⨆ (j) (_ : i < j), F j :=
-  F.gt_eq' i
-
-/-- `F.gt i` is at most `F i`. -/
-theorem gt_le_self (F : DecFiltration ι α) (i : ι) : F.gt i ≤ F i := by
-  rw [F.gt_eq']
-  exact iSup_le fun j => iSup_le fun hj => F.le_of_le' (le_of_lt hj)
-
-/-- For any `j > i`, `F j ≤ F.gt i`. -/
-theorem le_gt (F : DecFiltration ι α) {i j : ι} (h : i < j) : F j ≤ F.gt i := by
-  rw [F.gt_eq']
-  exact le_iSup_of_le j (le_iSup_of_le h le_rfl)
 
 /-- `F` is antitone as a function `ι → α`. -/
 theorem antitone (F : DecFiltration ι α) : Antitone (F : ι → α) :=

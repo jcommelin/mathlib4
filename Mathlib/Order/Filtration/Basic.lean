@@ -16,7 +16,8 @@ This file defines the `shift` construction on `IncFiltration` and `DecFiltration
 ## Main definitions
 
 * `IncFiltration.shift F n` : the filtration with steps `F (i + n)`.
-* `DecFiltration.shift F n` : the analogous construction for decreasing filtrations.
+* `DecFiltration.shift F n` : generated from `IncFiltration.shift` via
+  `@[to_dual (dont_translate := α)]`.
 
 ## Design note
 
@@ -40,24 +41,12 @@ variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
 
 /-- Shift an increasing filtration by `n`: the new filtration has steps `F (i + n)`.
 Uses the default `lt`, so `(shift F n).lt i = ⨆ j < i, F (j + n)`. -/
+@[to_dual (dont_translate := α)]
 def shift [Add ι] [AddRightMono ι]
     (F : IncFiltration ι α) (n : ι) : IncFiltration ι α where
   toFun i := F (i + n)
   le_of_le' _ _ h := F.le_of_le' (add_le_add_left h n)
 
 end IncFiltration
-
-namespace DecFiltration
-
-variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
-
-/-- Shift a decreasing filtration by `n`: the new filtration has steps `F (i + n)`.
-Uses the default `gt`, so `(shift F n).gt i = ⨆ j > i, F (j + n)`. -/
-def shift [Add ι] [AddRightMono ι]
-    (F : DecFiltration ι α) (n : ι) : DecFiltration ι α where
-  toFun i := F (i + n)
-  le_of_le' _ _ h := F.le_of_le' (add_le_add_left h n)
-
-end DecFiltration
 
 end
