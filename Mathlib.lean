@@ -5340,6 +5340,8 @@ public import Mathlib.LinearAlgebra.Finsupp.Span
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.LinearAlgebra.Filtration.Graded
+public import Mathlib.LinearAlgebra.Filtration.TensorProduct
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.FreeModule.Basic
@@ -6433,6 +6435,11 @@ public import Mathlib.Order.Fin.InsertNth
 public import Mathlib.Order.Fin.Prod
 public import Mathlib.Order.Fin.SuccAboveOrderIso
 public import Mathlib.Order.Fin.Tuple
+public import Mathlib.Order.Filtration.Basic
+public import Mathlib.Order.Filtration.Bounded
+public import Mathlib.Order.Filtration.Defs
+public import Mathlib.Order.Filtration.Graded
+public import Mathlib.Order.Filtration.IsFiltration
 public import Mathlib.Order.FixedPoints
 public import Mathlib.Order.GaloisConnection.Basic
 public import Mathlib.Order.GaloisConnection.Defs
