@@ -23,15 +23,9 @@ This file defines the graded pieces `gr` for filtrations with values in `Submodu
 
 ## Instances
 
-The `AddCommGroup` and `Module R` instances on `gr` are generated from the `IncFiltration`
-versions via `@[to_dual (dont_translate := R M ι)]`.
-
-## Key property
-
-When `lt` is stored as data (rather than computed), `(F.shift n).gr i` and `F.gr (i + n)`
-are **propositionally** equal (the definitional equality would require storing `F.lt (i + n)`
-in `(F.shift n).lt`, which is the design goal of §1 but requires more infrastructure;
-see `Basic.lean` for the design note on this OPEN issue).
+Both `AddCommGroup` and `Module R` instances on `gr` are provided for `IncFiltration` and
+`DecFiltration` via `inferInstanceAs` (the `to_dual` engine cannot auto-generate these because
+`inferInstanceAs` bodies are not rewritten during translation).
 -/
 
 @[expose] public section

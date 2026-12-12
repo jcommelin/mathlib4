@@ -23,24 +23,18 @@ decreasing filtrations of a complete lattice `α` indexed by a preorder `ι`.
 * `FunLike` instance for both.
 * Basic lemmas: `le_of_le`, `lt_eq`, `le_lt`, `lt_le_self`, `monotone` / `antitone`.
 
-## Notes
+## Implementation note
 
-The previous step (`lt` / `gt`) is stored as data rather than computed, so that graded pieces of
-related filtrations are definitionally equal (not merely isomorphic). See the design doc §1.
+`lt` / `gt` is stored as data rather than computed so that graded pieces of related filtrations
+are definitionally equal. For example, `(F.shift n).gr i = F.gr (i + n)` holds by `rfl`
+(see `LinearAlgebra.Filtration.TensorProduct`).
 
-### Branch A approach: `insert_to_dual_translation` + `@[to_dual (dont_translate := α)]`
-
-The key insight is that `to_dual` on `IncFiltration ι α` would naively give
-`IncFiltration ιᵒᵈ α` (swapping the preorder on `ι`), not `DecFiltration ι α`.
-We work around this by:
-1. Using `insert_to_dual_translation IncFiltration DecFiltration` to register the structure pairing.
-2. Using `insert_to_dual_translation` for each field that differs between the two structures.
-3. Using `@[to_dual (dont_translate := α)]` on lemmas so that `to_dual` does not dualize `α`
-   (which would incorrectly swap `⨆` with `⨅`).
-
-This generates most `DecFiltration` API from `IncFiltration` lemmas.
-Exceptions: `monotone`/`antitone` (different implicit arg conventions for `Monotone`/`Antitone`)
-and `coe_mk` (structural fields differ) are written separately.
+Most `DecFiltration` API is auto-generated from `IncFiltration` via
+`@[to_dual (dont_translate := α)]`. The `dont_translate := α` annotation prevents `to_dual`
+from dualizing the value type, which would incorrectly swap `⨆` with `⨅`.
+The structure pairing is established with
+`insert_to_dual_translation IncFiltration DecFiltration`. Exceptions hand-written for both
+directions: `monotone`/`antitone`, `coe_mk`, `FunLike`, `instOrderHomClass`, `toOrderHom`.
 -/
 
 @[expose] public section
@@ -197,11 +191,11 @@ theorem lt_eq_pred [PredOrder ι] [NoMinOrder ι] (F : IncFiltration ι α) (i :
     exact F.le_of_le (Order.le_pred_of_lt hj)
   · exact le_iSup₂_of_le (Order.pred i) (Order.pred_lt i) le_rfl
 
--- OrderHomClass instance for IncFiltration
+/-- `IncFiltration` is an `OrderHomClass`: the coercion to `ι → α` is monotone. -/
 instance instOrderHomClass : OrderHomClass (IncFiltration ι α) ι α where
   map_rel F _ _ h := F.le_of_le h
 
--- toOrderHom for IncFiltration
+/-- View an increasing filtration as an order homomorphism `ι →o α`. -/
 def toOrderHom (F : IncFiltration ι α) : ι →o α :=
   ⟨fun i => F i, fun _ _ h => F.le_of_le h⟩
 
@@ -213,10 +207,12 @@ namespace DecFiltration
 
 variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
 
--- OrderHomClass instance for DecFiltration (to ιᵒᵈ →o α)
+/-- `DecFiltration` is an `OrderHomClass` from `ιᵒᵈ` to `α`: the coercion is antitone on `ι`,
+hence monotone when the domain is equipped with the dual order. -/
 instance instOrderHomClass : OrderHomClass (DecFiltration ι α) ιᵒᵈ α where
   map_rel F _ _ h := F.le_of_le h
 
+/-- View a decreasing filtration as an order homomorphism `ιᵒᵈ →o α`. -/
 def toOrderHom (F : DecFiltration ι α) : ιᵒᵈ →o α :=
   ⟨fun i => F (OrderDual.ofDual i), fun _ _ h => F.le_of_le h⟩
 
@@ -231,9 +227,11 @@ section LinearSuccPred
 variable {α : Type*} [CompleteLattice α]
 
 /-- `F.lt (Order.succ i) = F i` when `ι` is a linear successor order without maximum.
-Note: `LinearOrder` is required because `Order.le_of_lt_succ` requires it in Mathlib.
-(The design doc lists only `[SuccOrder ι] [NoMaxOrder ι]`; this is a minor deviation.) -/
-@[to_dual (dont_translate := α) (attr := simp)]
+Note: `LinearOrder` is required because `Order.le_of_lt_succ` lives in Mathlib's `LinearOrder`
+section. This theorem and its dual `DecFiltration.gt_pred_eq` are written separately rather than
+using `@[to_dual]`, because the dual of `Order.succ` on `ι` is `Order.pred` on `ι`, which would
+produce a theorem about `pred` with a name containing `succ`. -/
+@[simp]
 theorem lt_succ_eq {ι : Type*} [LinearOrder ι] [SuccOrder ι] [NoMaxOrder ι]
     (F : IncFiltration ι α) (i : ι) :
     F.lt (Order.succ i) = F i := by
@@ -246,5 +244,27 @@ theorem lt_succ_eq {ι : Type*} [LinearOrder ι] [SuccOrder ι] [NoMaxOrder ι]
 end LinearSuccPred
 
 end IncFiltration
+
+namespace DecFiltration
+
+section LinearSuccPred
+
+variable {α : Type*} [CompleteLattice α]
+
+/-- `F.gt (Order.pred i) = F i` when `ι` is a linear predecessor order without minimum.
+Dual of `IncFiltration.lt_succ_eq`. -/
+@[simp]
+theorem gt_pred_eq {ι : Type*} [LinearOrder ι] [PredOrder ι] [NoMinOrder ι]
+    (F : DecFiltration ι α) (i : ι) :
+    F.gt (Order.pred i) = F i := by
+  rw [F.gt_eq]
+  apply le_antisymm
+  · apply iSup_le; intro j; apply iSup_le; intro hj
+    exact F.le_of_le (Order.le_of_pred_lt hj)
+  · exact le_iSup₂_of_le i (Order.pred_lt i) le_rfl
+
+end LinearSuccPred
+
+end DecFiltration
 
 end

@@ -9,22 +9,18 @@ public import Mathlib.LinearAlgebra.Filtration.Graded
 public import Mathlib.Order.Filtration.Basic
 
 /-!
-# Tensor product lemma for filtration graded pieces
+# Graded pieces of shifted filtrations
 
-This file contains the key observation motivating storage of `lt` as data:
-the graded pieces of a shifted filtration are definitionally equal to those of the original.
+This file establishes the definitional equality `(F.shift n).gr i = F.gr (i + n)`.
 
 ## Main results
 
-* `IncFiltration.shift_apply` : `(F.shift n) i = F (i + n)` (definitional equality, `rfl`).
-  Dual: `DecFiltration.shift_apply`, generated via `@[to_dual]`.
 * `IncFiltration.gr_shift` : `(F.shift n).gr i = F.gr (i + n)` (definitional equality, `rfl`).
-  Dual: `DecFiltration.gr_shift`.
+* `DecFiltration.gr_shift` : the same for decreasing filtrations.
 
-## Design note
-
-Since `shift` now stores `F.lt (i + n)` as the `lt` field (using `[OrderedAddCommGroup ι]`),
-the graded pieces `(F.shift n).gr i` and `F.gr (i + n)` are **definitionally** equal.
+This holds because `shift` stores `F.lt (i + n)` / `F.gt (i + n)` as the `lt` / `gt` field
+(see `Order.Filtration.Basic`), so `(F.shift n).gr i` and `F.gr (i + n)` unfold to the same
+quotient type at kernel transparency.
 -/
 
 @[expose] public section
@@ -36,7 +32,8 @@ namespace IncFiltration
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {ι : Type*} [AddCommGroup ι] [PartialOrder ι] [IsOrderedAddMonoid ι]
 
-/-- The graded piece of `F.shift n` at `i` is definitionally equal to that of `F` at `i + n`. -/
+/-- The graded piece of `F.shift n` at `i` equals that of `F` at `i + n` (definitional equality). -/
+@[simp]
 theorem gr_shift (F : IncFiltration ι (Submodule R M)) (n i : ι) :
     (F.shift n).gr i = F.gr (i + n) := rfl
 
@@ -47,6 +44,8 @@ namespace DecFiltration
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {ι : Type*} [AddCommGroup ι] [PartialOrder ι] [IsOrderedAddMonoid ι]
 
+/-- The graded piece of `F.shift n` at `i` equals that of `F` at `i + n` (definitional equality). -/
+@[simp]
 theorem gr_shift (F : DecFiltration ι (Submodule R M)) (n i : ι) :
     (F.shift n).gr i = F.gr (i + n) := rfl
 

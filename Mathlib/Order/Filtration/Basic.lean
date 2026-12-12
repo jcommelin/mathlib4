@@ -18,8 +18,9 @@ and `DecFiltration`.
 
 * `IncFiltration.shift F n` : the filtration with steps `F (i + n)`, storing `F.lt (i + n)`
   as the `lt` field so that `(F.shift n).gr i = F.gr (i + n)` is a definitional equality.
-* `DecFiltration.shift F n` : generated from `IncFiltration.shift` via
-  `@[to_dual (dont_translate := α)]`.
+* `DecFiltration.shift F n` : the analogous construction for decreasing filtrations, storing
+  `F.gt (i + n)`. Both `shift` variants are hand-written (the `to_dual` engine cannot
+  auto-generate `lt` / `gt` bodies that reference `F.lt` / `F.gt` from the dual structure).
 * `IncFiltration.const a` : the constant filtration with every step equal to `a`.
 * `IncFiltration.reindex F e` : reindex a filtration along an order isomorphism.
 * `IncFiltration.ofGrading G` : build a filtration from an indexed family `G`.
@@ -58,6 +59,10 @@ def shift (F : DecFiltration ι α) (n : ι) : DecFiltration ι α where
 @[simp]
 theorem shift_apply (F : DecFiltration ι α) (n i : ι) : F.shift n i = F (i + n) := rfl
 
+/-- The `gt` field of `F.shift n` at `i` equals `F.gt (i + n)`. -/
+@[simp]
+theorem shift_gt (F : DecFiltration ι α) (n i : ι) : (F.shift n).gt i = F.gt (i + n) := rfl
+
 end Shift
 
 end DecFiltration
@@ -91,6 +96,10 @@ def shift (F : IncFiltration ι α) (n : ι) : IncFiltration ι α where
 @[simp]
 theorem shift_apply (F : IncFiltration ι α) (n i : ι) : F.shift n i = F (i + n) := rfl
 
+/-- The `lt` field of `F.shift n` at `i` equals `F.lt (i + n)`. -/
+@[simp]
+theorem shift_lt (F : IncFiltration ι α) (n i : ι) : (F.shift n).lt i = F.lt (i + n) := rfl
+
 end Shift
 
 section Basic
@@ -104,6 +113,7 @@ def const [NoMinOrder ι] (a : α) : IncFiltration ι α where
   le_of_le' _ _ _ := le_rfl
   lt _ := a
   lt_eq' i := by
+    -- `lt` is stored as the constant `a`; the goal unfolds to `a = ⨆ j < i, a`.
     show a = ⨆ j, ⨆ (_ : j < i), a
     obtain ⟨j, hj⟩ := exists_lt i
     exact (le_iSup₂_of_le j hj (le_refl a)).antisymm (iSup₂_le fun _ _ => le_refl a)
@@ -130,6 +140,11 @@ def reindex (F : IncFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι
 theorem reindex_apply (F : IncFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) (k : κ) :
     F.reindex e k = F (e k) := rfl
 
+/-- The `lt` field of `F.reindex e` at `k` equals `F.lt (e k)`. -/
+@[simp]
+theorem reindex_lt (F : IncFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) (k : κ) :
+    (F.reindex e).lt k = F.lt (e k) := rfl
+
 /-- Build a filtration from an indexed family `G`, with steps `⨆ j ≤ i, G j`. Uses default `lt`. -/
 def ofGrading (G : ι → α) : IncFiltration ι α where
   toFun i := ⨆ j ≤ i, G j
@@ -151,6 +166,7 @@ def const [NoMaxOrder ι] (a : α) : DecFiltration ι α where
   le_of_le' _ _ _ := le_rfl
   gt _ := a
   gt_eq' i := by
+    -- `gt` is stored as the constant `a`; the goal unfolds to `a = ⨆ j > i, a`.
     show a = ⨆ j, ⨆ (_ : i < j), a
     obtain ⟨j, hj⟩ := exists_gt i
     exact (le_iSup₂_of_le j hj (le_refl a)).antisymm (iSup₂_le fun _ _ => le_refl a)
@@ -175,6 +191,11 @@ def reindex (F : DecFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι
 @[simp]
 theorem reindex_apply (F : DecFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) (k : κ) :
     F.reindex e k = F (e k) := rfl
+
+/-- The `gt` field of `F.reindex e` at `k` equals `F.gt (e k)`. -/
+@[simp]
+theorem reindex_gt (F : DecFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) (k : κ) :
+    (F.reindex e).gt k = F.gt (e k) := rfl
 
 end Basic
 

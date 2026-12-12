@@ -5341,6 +5341,7 @@ public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.LinearAlgebra.Filtration.Graded
+public import Mathlib.LinearAlgebra.Filtration.IsFiltration
 public import Mathlib.LinearAlgebra.Filtration.TensorProduct
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.FreeAlgebra
@@ -6440,7 +6441,6 @@ public import Mathlib.Order.Filtration.Bounded
 public import Mathlib.Order.Filtration.Constructors
 public import Mathlib.Order.Filtration.Defs
 public import Mathlib.Order.Filtration.Graded
-public import Mathlib.Order.Filtration.IsFiltration
 public import Mathlib.Order.FixedPoints
 public import Mathlib.Order.GaloisConnection.Basic
 public import Mathlib.Order.GaloisConnection.Defs
