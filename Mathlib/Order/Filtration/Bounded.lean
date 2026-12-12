@@ -91,14 +91,16 @@ variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
 
 /-- A bounded increasing filtration is exhaustive. -/
 @[to_dual (dont_translate := α)]
-instance (F : IncFiltration ι α) [h : IsBounded F] : IsExhaustive F where
+instance instIsExhaustiveOfIsBounded (F : IncFiltration ι α) [h : IsBounded F] :
+    IsExhaustive F where
   iSup_eq_top := by
     obtain ⟨i, hi⟩ := h.exists_eq_top
     exact top_le_iff.mp (hi ▸ le_iSup (fun j => F j) i)
 
 /-- A bounded increasing filtration is separated. -/
 @[to_dual (dont_translate := α)]
-instance (F : IncFiltration ι α) [h : IsBounded F] : IsSeparated F where
+instance instIsSeparatedOfIsBounded (F : IncFiltration ι α) [h : IsBounded F] :
+    IsSeparated F where
   iInf_eq_bot := by
     obtain ⟨i, hi⟩ := h.exists_eq_bot
     exact le_bot_iff.mp (hi ▸ iInf_le (fun j => F j) i)

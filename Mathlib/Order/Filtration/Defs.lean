@@ -181,8 +181,16 @@ def copy (F : IncFiltration ι α) (f : ι → α) (hf : ⇑F = f) (lt' : ι →
   lt := lt'
   lt_eq' i := by rw [← hlt, ← hf]; exact F.lt_eq' i
 
+@[to_dual (dont_translate := α), simp]
+theorem copy_apply (F : IncFiltration ι α) (f : ι → α) (hf : ⇑F = f) (lt' : ι → α)
+    (hlt : F.lt = lt') (i : ι) : F.copy f hf lt' hlt i = f i := rfl
+
+@[to_dual (dont_translate := α), simp]
+theorem copy_lt (F : IncFiltration ι α) (f : ι → α) (hf : ⇑F = f) (lt' : ι → α)
+    (hlt : F.lt = lt') (i : ι) : (F.copy f hf lt' hlt).lt i = lt' i := rfl
+
 /-- `F.lt i = F (Order.pred i)` when `ι` is a pred-order. -/
-@[to_dual (dont_translate := α) (attr := simp)]
+@[simp]
 theorem lt_eq_pred [PredOrder ι] [NoMinOrder ι] (F : IncFiltration ι α) (i : ι) :
     F.lt i = F (Order.pred i) := by
   rw [F.lt_eq]
@@ -215,6 +223,19 @@ instance instOrderHomClass : OrderHomClass (DecFiltration ι α) ιᵒᵈ α whe
 /-- View a decreasing filtration as an order homomorphism `ιᵒᵈ →o α`. -/
 def toOrderHom (F : DecFiltration ι α) : ιᵒᵈ →o α :=
   ⟨fun i => F (OrderDual.ofDual i), fun _ _ h => F.le_of_le h⟩
+
+/-- `F.gt i = F (Order.succ i)` when `ι` is a succ-order without maximum.
+Dual of `IncFiltration.lt_eq_pred`. Written explicitly rather than generated via `@[to_dual]`
+because the dual of `Order.pred` on `ι` is `Order.succ` on `ι`, which would produce a theorem
+named `gt_eq_pred` whose content is about `Order.succ` — a misleading name. -/
+@[simp]
+theorem gt_eq_succ [SuccOrder ι] [NoMaxOrder ι] (F : DecFiltration ι α) (i : ι) :
+    F.gt i = F (Order.succ i) := by
+  rw [F.gt_eq]
+  apply le_antisymm
+  · apply iSup_le; intro j; apply iSup_le; intro hj
+    exact F.le_of_le (Order.succ_le_of_lt hj)
+  · exact le_iSup₂_of_le (Order.succ i) (Order.lt_succ i) le_rfl
 
 end DecFiltration
 

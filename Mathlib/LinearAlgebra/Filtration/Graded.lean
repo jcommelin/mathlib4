@@ -64,10 +64,12 @@ namespace IncFiltration
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {ι : Type*} [Preorder ι]
 
+/-- `F.gr i` is an `AddCommGroup`, inherited from the quotient module structure. -/
 instance instAddCommGroupGr (F : IncFiltration ι (Submodule R M)) (i : ι) :
     AddCommGroup (F.gr i) :=
   inferInstanceAs (AddCommGroup (↥(F i) ⧸ (F.lt i).comap (F i).subtype))
 
+/-- `F.gr i` is an `R`-module, inherited from the quotient module structure. -/
 instance instModuleGr (F : IncFiltration ι (Submodule R M)) (i : ι) : Module R (F.gr i) :=
   inferInstanceAs (Module R (↥(F i) ⧸ (F.lt i).comap (F i).subtype))
 
@@ -78,10 +80,12 @@ namespace DecFiltration
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 variable {ι : Type*} [Preorder ι]
 
+/-- `F.gr i` is an `AddCommGroup`, inherited from the quotient module structure. -/
 instance instAddCommGroupGr (F : DecFiltration ι (Submodule R M)) (i : ι) :
     AddCommGroup (F.gr i) :=
   inferInstanceAs (AddCommGroup (↥(F i) ⧸ (F.gt i).comap (F i).subtype))
 
+/-- `F.gr i` is an `R`-module, inherited from the quotient module structure. -/
 instance instModuleGr (F : DecFiltration ι (Submodule R M)) (i : ι) : Module R (F.gr i) :=
   inferInstanceAs (Module R (↥(F i) ⧸ (F.gt i).comap (F i).subtype))
 

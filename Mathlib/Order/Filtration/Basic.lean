@@ -150,6 +150,15 @@ def ofGrading (G : ι → α) : IncFiltration ι α where
   toFun i := ⨆ j ≤ i, G j
   le_of_le' _ _ h := iSup_le fun j => iSup_le fun hj => le_iSup₂_of_le j (hj.trans h) le_rfl
 
+@[simp]
+theorem const_apply [NoMinOrder ι] (a : α) (i : ι) : (const a : IncFiltration ι α) i = a := rfl
+
+@[simp]
+theorem const_lt [NoMinOrder ι] (a : α) (i : ι) : (const a : IncFiltration ι α).lt i = a := rfl
+
+@[simp]
+theorem ofGrading_apply (G : ι → α) (i : ι) : ofGrading G i = ⨆ j ≤ i, G j := rfl
+
 end Basic
 
 end IncFiltration
@@ -159,6 +168,15 @@ namespace DecFiltration
 section Basic
 
 variable {ι α : Type*} [Preorder ι] [CompleteLattice α]
+
+/-- Build a decreasing filtration from an indexed family `G`, with steps `⨆ j ≥ i, G j`.
+Dual of `IncFiltration.ofGrading`. Uses default `gt`. -/
+def ofGrading (G : ι → α) : DecFiltration ι α where
+  toFun i := ⨆ j ≥ i, G j
+  le_of_le' _ _ h := iSup_le fun j => iSup_le fun hj => le_iSup₂_of_le j (hj.trans h) le_rfl
+
+@[simp]
+theorem ofGrading_apply (G : ι → α) (i : ι) : ofGrading G i = ⨆ j ≥ i, G j := rfl
 
 /-- Constant decreasing filtration with every step equal to `a`. -/
 def const [NoMaxOrder ι] (a : α) : DecFiltration ι α where
@@ -170,6 +188,12 @@ def const [NoMaxOrder ι] (a : α) : DecFiltration ι α where
     show a = ⨆ j, ⨆ (_ : i < j), a
     obtain ⟨j, hj⟩ := exists_gt i
     exact (le_iSup₂_of_le j hj (le_refl a)).antisymm (iSup₂_le fun _ _ => le_refl a)
+
+@[simp]
+theorem const_apply [NoMaxOrder ι] (a : α) (i : ι) : (const a : DecFiltration ι α) i = a := rfl
+
+@[simp]
+theorem const_gt [NoMaxOrder ι] (a : α) (i : ι) : (const a : DecFiltration ι α).gt i = a := rfl
 
 /-- Reindex a decreasing filtration along an order isomorphism. -/
 def reindex (F : DecFiltration ι α) {κ : Type*} [Preorder κ] (e : κ ≃o ι) :
