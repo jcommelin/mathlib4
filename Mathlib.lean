@@ -5364,6 +5364,8 @@ public import Mathlib.LinearAlgebra.FreeProduct.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Goursat
+public import Mathlib.LinearAlgebra.HodgeTheory.Filtration.Basic
+public import Mathlib.LinearAlgebra.HodgeTheory.Triple.Defs
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.JordanChevalley
@@ -6521,6 +6523,7 @@ public import Mathlib.Order.Max
 public import Mathlib.Order.MinMax
 public import Mathlib.Order.Minimal
 public import Mathlib.Order.ModularLattice
+public import Mathlib.Order.ModularLattice.OppModulo
 public import Mathlib.Order.Monotone.Basic
 public import Mathlib.Order.Monotone.Defs
 public import Mathlib.Order.Monotone.Extension
@@ -6535,6 +6538,7 @@ public import Mathlib.Order.Notation
 public import Mathlib.Order.Nucleus
 public import Mathlib.Order.OmegaCompletePartialOrder
 public import Mathlib.Order.OrdContinuous
+public import Mathlib.Order.OrderAntiHom
 public import Mathlib.Order.OrderDual
 public import Mathlib.Order.OrderIsoNat
 public import Mathlib.Order.PFilter
